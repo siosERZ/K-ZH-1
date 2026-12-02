@@ -1,0 +1,41 @@
+name: Build and run
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile (g++, C++17)
+        run: |
+          mkdir -p build outputs
+          g++ -std=c++17 -Wall -Wextra -o build/pointers src/pointers.cpp
+          g++ -std=c++17 -Wall -Wextra -o build/train src/train.cpp
+
+      - name: Run programs with test inputs
+        run: |
+          build/pointers < tests/pointers_input.txt > outputs/pointers.txt
+          for t in 1500 1620 2300 0000 error; do
+            build/train < tests/train_$t.txt > outputs/train_$t.txt
+          done
+
+      - name: Show full output on the run page
+        run: |
+          {
+            echo "## pointers (2-тарау)"
+            echo '```'; cat outputs/pointers.txt; echo '```'
+            for t in 1500 1620 2300 0000 error; do
+              echo "## train, тест: $t (3-тарау)"
+              echo '```'; cat outputs/train_$t.txt; echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: outputs
+          path: outputs/
